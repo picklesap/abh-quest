@@ -48,6 +48,10 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
 #pad.on{position:fixed;left:env(safe-area-inset-left);right:calc(38% + env(safe-area-inset-right));bottom:env(safe-area-inset-bottom);background:none;pointer-events:none;padding:8px}
 #pad button{pointer-events:auto;opacity:.85;height:54px}
 }
+#panel.scroll{border:0;border-radius:6px;color:#3b2210;padding:28px 20px;box-shadow:inset 0 0 36px rgba(90,50,10,.55),0 0 0 3px #24140a;animation:unroll .8s ease-out;
+background:linear-gradient(#3a2210,#a06c36 45%,#3a2210) top/100% 15px no-repeat scroll,linear-gradient(#3a2210,#a06c36 45%,#3a2210) bottom/100% 15px no-repeat scroll,radial-gradient(ellipse at 15% 20%,rgba(150,95,30,.35),transparent 45%) local,radial-gradient(ellipse at 85% 85%,rgba(120,70,20,.4),transparent 50%) local,linear-gradient(90deg,#c9a468,#ecd49a 12%,#f2dfae 50%,#ecd49a 88%,#c9a468) local}
+@keyframes unroll{from{clip-path:inset(46% 0 46% 0)}to{clip-path:inset(0)}}
+.scroll #bd{font-size:26px}
 </style>
 </head>
 <body>
@@ -62,29 +66,44 @@ canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:p
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),W=320,H=180;
 g.imageSmoothingEnabled=false;
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
-function S(rows,pal,x,y,s,f){const n=rows[0].length;rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)R(x+(f?n-1-i:i)*s,y+j*s,s,s,c)}})}
+function S(rows,pal,x,y,s,f,d){const n=rows[0].length;rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c&&!(d&&(i*37+j*91)%100<d*100))R(x+(f?n-1-i:i)*s,y+j*s,s,s,c)}})}
 const KP={o:'#c0392b',H:'#b9bfc6',V:'#1b0f06',c:'#7a2a1a',d:'#5a1d10',B:'#8d96a0',L:'#5a6068',b:'#2a1a0e'};
 const KN=["...oooo...","..HHHHHH..","..HHHHVV..","..HHHHHH..","...HHHH...",".cBBBBBB..","ccBBBBBB..","ccBBBBBB..",".cBBBBBB..","..BBBBBB..","..LL..LL..","..LL..LL..","..LL..LL..",".bbb..bbb."];
 const KB=["...oooo...","..HHHHHH..","..HHHHHH..","..HHHHHH..","...HHHH...",".cccccccc.","cccccccccc","ccccddcccc","cccdddcccc","cccccccccc","ccccccccc.","..LL..LL..","..LL..LL..",".bbb..bbb."];
 const WP={p:'#5b3a8c',f:'#f0c9a0',k:'#1b0f06',w:'#f5f0e6',r:'#4a2f78'};
 const WZ=["....pp....","...pppp...","..pppppp..","pppppppppp","...ffff...","..fkffkf..","..wwwwww..","..wwwwww..","..rrwwrr..",".rrrrrrrr.",".rrrrrrrr.",".rrrrrrrr.","rrrrrrrrrr","rrrrrrrrrr"];
-const DP={m:'#f5efe0',h:'#a8321c',W:'#6e1f12',E:'#ffd83a',T:'#f5efe0',t:'#f5efe0',G:'#e0a840',c:'#f5efe0'};
-const DR=["..m.......................","..mm.........WW...........",".hhhhh......WWWW..........","hhEhhhh....WWWWWW.........","hhhhhhhhh.WWWWWWWW........","hTTTThhhhhhWWWWWWWW.......",".tTTThhhhhhhhhhhhhh.......","..hhhhhhhhhhhhhhhhhhh.....","...hhhhhGGGGGhhhhhhhhh....","...hhhhhGGGGGhhhhhhhhhh...","....hhhhGGGGGhhhhhhhhhhh..","....hhhhhGGGhhhhhhhhhhhhh.",".....hhhhhhhhhhhhhhhhhhhhh",".....cc.cc.hhhhhhhhh..hhhh","....ccc.ccc..hhhhh.....hh.","....c...c..............h.."];
+const DP={k:'#15151b',j:'#2b2b36',l:'#454554',W:'#0c0c11',w:'#34343f',E:'#ff2a2a',T:'#f0ead8',G:'#4a3a4a',c:'#d8d0b8',J:'#f4f1ea',q:'#b9b4aa'};
+const DR=["................................","...............wW...............","..............wWWW........w.....","............wwWWWWW......wW.....","....jj.....wWWWWWWWw....wWW.....","..jkkkkj..wWWWWWWWWWw..wWWW.....",".jkkkkkkjjjWWWWWWWWWWwwWWWW.....","jkkEkkkkkjjjWWWWWWWWWWWWWW......","jkkkkkkkkkkjjWWWWWWWWWWWW.......","jTTkkkkkkkkkkjjjjjjjjjj.........",".TTTkkkkkJJJkkkkkkkkkkkjj.......","..TTkkkkJJJJkkkkkkkkkkkkjj......","...kkkkkkJJJkkkkkkkkkkkkkkj.....","....kkkkkkkkkGGGGkkkkkkkkkkj....",".....kkkkkkkkGGGGGkkkkkkkkkkj...",".....kkkkkkkkkGGGGkkkkkkkkkkkj..","......kkkkkkkkkkkkkkkkkkkkkkkkj.","......kkcc.kkcc.kkkkkkkkkkkkkkkj",".....kkccc.kkccc..kkkkkkk.kkkkkk",".....kcc...kcc.....kkk..........","....ccc....ccc.................."];
+const WG=["..qqJJJJqq..",".qJJqJJqJJq.","qJJqJJqJJqJq","qJqJJqJJqJJq","qJJqJJqJJqJq",".qJqJqJqJqq.","..qqqqqqqq.."];
+Object.assign(KP,{h:'#dfe4ea',G:'#6f7782',p:'#aab2bc',e:'#ffd27a',y:'#f2b632',t:'#b8321a',k:'#5a3818',g:'#8d96a0'});
+const KF=["......oo........",".....oooo.......","....hHHHHH......","....HHHHHHH.....","....HVVVVeH.....","....HHHHHHH.....",".....HGGGH......","..cc.pppppp.....",".cccpBBBBBBp....",".cccpBByyBBpg...",".ccdpBByyBBggg..",".cddpBBBBBBgg...",".cddptttttt.....",".cdd.tttttt.....","..dd.kkkkkk.....","..d..tttttt.....",".....LL..LL.....",".....LL..LL.....",".....LL..LL.....","....LLL.LLL.....","....bbb.bbb.....","....bbb.bbb....."];
+const SH=["ggggggg","gbbgbbg","gbbgbbg","ggggggg","gbbgbbg",".gbbbg.","..ggg.."],SP={g:'#f2b632',b:'#2a4a8a'};
+const WH=Object.fromEntries([...'kjlWwGEcJq'].map(c=>[c,'#fff'])),RD=Object.fromEntries([...'oHhVeGpcdBtykgLb'].map(c=>[c,'#ff3a2a']));
 const CR=["g...g...g","gg.ggg.gg","ggggggggg","gbgbgbgbg","ggggggggg"],CP={g:'#f2b632',b:'#b8321a'};
 
 // ---- Content ----
 const PIL={
-ar:{name:"Cavern of Actus Reus",icon:'sword',p:[
-{x:6,y:140,w:40,tag:"Start ledge",title:"Section 47 OAPA 1861 overview",desc:"ABH is an assault or battery that occasions actual bodily harm. It is a triable either-way offence carrying a maximum sentence of 5 years."},
-{x:68,y:128,w:42,tag:"Pillar 1 · Base offence",title:"Common assault (assault & battery)",desc:"You either make someone expect immediate unlawful violence (assault: R v Venna; Smith v Woking Police — even through a window) or apply unlawful force, even the lightest touch (battery: Collins v Wilcock)."},
-{x:132,y:116,w:42,tag:"Pillar 2 · Causation",title:"‘Occasioning’ = factual & legal causation",desc:"‘Occasions’ means causes. ‘But for’ D’s act, V wouldn’t be hurt (R v White), and D must be an operating and substantial cause. The thin skull rule applies (R v Blaue), and foreseeable victim reactions don’t break the chain (R v Roberts)."},
-{x:196,y:128,w:42,tag:"Pillar 3 · Physical ABH",title:"Actual bodily harm (physical threshold)",desc:"Any hurt or injury interfering with health or comfort (R v Miller) that is more than temporary or trivial (R v Donovan). Includes bruising, cutting hair (DPP v Smith), or brief loss of consciousness (T v DPP)."},
-{x:258,y:106,w:58,pod:1,tag:"Golden altar · Psychiatric ABH",title:"Psychiatric injury & the Sword relic!",desc:"Recognised medical conditions like depression or PTSD count as ABH (R v Chan-Fook), but mere fear or distress does not (R v Dhaliwal). Step onto the golden altar to claim the Sword of Actus Reus!"}]},
-mr:{name:"Cavern of Mens Rea",icon:'shield',p:[
-{x:6,y:140,w:48,tag:"Start ledge",title:"Constructive liability under s.47",desc:"There is NO separate mens rea for ABH. Instead, s.47 uses the exact same mens rea as the base assault or battery that occasioned the harm."},
-{x:80,y:126,w:50,tag:"Pillar 1 · Intention or recklessness",title:"Mens rea of the base offence",desc:"D only needs to intend — or be subjectively reckless about — making V expect unlawful violence or applying unlawful force (R v Venna; Cunningham)."},
-{x:156,y:112,w:52,tag:"Pillar 2 · No foresight of injury",title:"No need to foresee the ABH",desc:"D does NOT need to intend or foresee any actual bodily harm. If their intentional or reckless assault/battery causes ABH, they are liable (R v Savage; Parmenter)."},
-{x:236,y:122,w:78,pod:1,tag:"Golden altar · Key authority",title:"R v Roberts (1971) & the Shield relic!",desc:"D tried to grab a woman’s coat in a moving car; she jumped out and was badly hurt. D was guilty of s.47 ABH because he had mens rea for the assault/battery and her reaction was reasonably foreseeable. Claim the Shield!"}]}};
+ar:{name:"Cavern of Actus Reus",pitch:58,ys:[140,130,122,130,118,128,116,126,114,124,106],p:[
+{tag:"Start ledge",title:"Section 47 OAPA 1861",desc:"Assault occasioning actual bodily harm is found in s.47 of the Offences Against the Person Act 1861. It is an either-way offence with a maximum sentence of 5 years’ imprisonment."},
+{tag:"Pillar 1 · The elements",title:"What must be proved?",desc:"The prosecution must prove (1) an assault or a battery, (2) which caused or ‘occasioned’, (3) actual bodily harm to the victim. The defendant must also have the mens rea of the base assault or battery."},
+{tag:"Pillar 2 · Base offence",title:"Technical assault",desc:"D causes V to apprehend immediate unlawful force. Words or even silence can be enough (R v Ireland: silent phone calls), and a closed window does not stop it (Smith v Chief Supt of Woking Police)."},
+{tag:"Pillar 3 · Base offence",title:"Battery",desc:"The application of unlawful force to another person, however slight (Collins v Wilcock). Touching clothes can be enough (R v Thomas), and force can be indirect or a continuing act (DPP v K; Fagan v MPC)."},
+{tag:"Pillar 4 · Causation",title:"Factual causation",desc:"‘Occasioning’ means causing. Factual cause is the ‘but for’ test: but for D’s act, would V’s harm have happened? If it would, D is not the cause (R v White)."},
+{tag:"Pillar 5 · Causation",title:"Legal causation",desc:"D’s act must be an operating and substantial cause of the harm, more than minimal, though not the only cause (R v Smith; R v Cheshire). A novus actus interveniens can break the chain."},
+{tag:"Pillar 6 · Causation",title:"Thin skull & victim reactions",desc:"Take your victim as you find them (R v Blaue). If V flees and is hurt, D is still liable unless the reaction was so ‘daft’ it was unforeseeable (R v Roberts)."},
+{tag:"Pillar 7 · Harm",title:"What is ‘actual bodily harm’?",desc:"‘Actual’ means not so trivial as to be wholly insignificant. ‘Bodily harm’ is any hurt or injury calculated to interfere with health or comfort (R v Miller; R v Donovan)."},
+{tag:"Pillar 8 · Physical ABH",title:"Examples of physical harm",desc:"Bruising, grazes and cuts all qualify. Cutting off a substantial amount of hair is ABH (DPP v Smith), and so is a momentary loss of consciousness (T v DPP)."},
+{tag:"Pillar 9 · Psychiatric ABH",title:"Psychiatric injury",desc:"A recognised psychiatric illness counts as bodily harm (R v Chan-Fook) and needs expert evidence (R v Morris). Mere fear, panic or distress does not (R v Dhaliwal)."},
+{tag:"Golden altar · Sword relic!",title:"You mastered Actus Reus!",desc:"Remember: assault or battery, causation, then ABH, either physical or psychiatric. Step onto the golden altar to claim the Sword of Actus Reus!"}]},
+mr:{name:"Cavern of Mens Rea",pitch:64,ys:[140,128,116,126,112,122,104],p:[
+{tag:"Start ledge",title:"Constructive liability",desc:"Section 47 has NO mens rea of its own for the harm. Liability is ‘constructed’ from the mens rea of the base assault or battery that caused the ABH."},
+{tag:"Pillar 1 · Mens rea of assault",title:"Intention or recklessness: assault",desc:"For assault, D must intend, or be subjectively reckless as to, causing V to apprehend immediate unlawful force (R v Venna; R v Cunningham)."},
+{tag:"Pillar 2 · Mens rea of battery",title:"Intention or recklessness: battery",desc:"For battery, D must intend, or be subjectively reckless as to, applying unlawful force. Subjective means D actually saw the risk and went on anyway (R v Cunningham; R v G)."},
+{tag:"Pillar 3 · No foresight of harm",title:"No need to foresee the ABH",desc:"D does NOT need to intend or foresee any actual bodily harm. If the assault or battery causes ABH, D is liable (R v Savage; R v Parmenter)."},
+{tag:"Pillar 4 · Basic intent",title:"A basic intent offence",desc:"Because recklessness is enough, s.47 is a basic intent offence. Voluntary intoxication is therefore no defence (DPP v Majewski)."},
+{tag:"Pillar 5 · Coincidence",title:"Mens rea must match the act",desc:"The mens rea must exist at the time of the actus reus, though a continuing act can supply it later (Fagan v MPC)."},
+{tag:"Golden altar · Shield relic!",title:"R v Roberts (1971)",desc:"D tried to grab a woman’s coat in a moving car; she jumped out and was badly hurt. D was guilty of s.47 because he had mens rea for the assault/battery and her reaction was reasonably foreseeable. Claim the Shield!"}]}};
+Object.values(PIL).forEach(c=>{const L=c.p.length-1;c.p.forEach((p,i)=>{p.x=6+i*c.pitch;p.y=c.ys[i];p.w=i===L?52:i?40:44;if(i===L)p.pod=1});c.LW=c.p[L].x+58});
 const QS=[
 [0,"What is the maximum prison sentence for an offence under s.47 OAPA 1861?",["6 months","2 years","5 years","Life imprisonment"],2],
 [0,"Which two offences can form the base ‘common assault’ for s.47 ABH?",["Robbery or theft","Technical assault or battery","GBH or wounding","Affray or harassment"],1],
@@ -105,19 +124,21 @@ const QS=[
 let st='TITLE',cav='ar',sword=0,shield=0,crown=0,hot=-1,dA=null,t=0,act=-1,got=0,parts=[];
 let qs=[],qi=0,pHP=5,dHP=14,tm=null,dShake=0,pAtk=0,fire=0;
 const keys={l:0,r:0,j:0},pl={x:0,y:0,w:10,h:14,vx:0,vy:0,g:0,f:1};
+let cs=999,gift=0,conf=[],vD=14,vP=5;
 
 // ---- Panel ----
 const hl=s=>s.replace(/\(([^)]+)\)/g,'<b class="c">($1)</b>');
-function P(tag,title,body,btns,q){$('tag').textContent=tag;$('ti').textContent=title;const b=$('bd');b.innerHTML=body;b.className=q?'q':'';
-const bs=$('bs');bs.innerHTML='';(btns||[]).forEach(([l,fn,c,sub])=>{const e=document.createElement('button');e.className='b '+(c||'');e.innerHTML=l+(sub?'<small>'+sub+'</small>':'');e.onclick=fn;bs.appendChild(e)});$('panel').scrollTop=0}
+function P(tag,title,body,btns,q,sc){const pn=$('panel');pn.classList.remove('scroll');void pn.offsetWidth;if(sc)pn.classList.add('scroll');$('tag').textContent=tag;$('ti').textContent=title;const b=$('bd');b.innerHTML=body;b.className=q?'q':'';
+const bs=$('bs');bs.innerHTML='';(btns||[]).forEach(([l,fn,c,sub])=>{const e=document.createElement('button');e.className='b '+(c||'');e.innerHTML=l+(sub?'<small>'+sub+'</small>':'');e.onclick=fn;bs.appendChild(e)});pn.scrollTop=0}
 const lbl=s=>$('lbl').textContent=s;
 function items(){[sword,shield,crown].forEach((v,i)=>$(['sw','sh','cr'][i]).classList.toggle('on',!!v))}
-function talk(body,btn,cb){P('Archmage Eldrin · Keeper of the OAPA 1861','',body,[[btn,cb,'go']])}
+function talk(body,btn,cb){P('Archmage Eldrin · Keeper of the OAPA 1861','',body,[[btn,cb,'go']],0,1)}
 
-function title(){st='TITLE';sword=shield=crown=0;items();lbl('Chamber of Doors');$('bt').style.display='none';
+function title(){st='TITLE';cs=999;gift=0;sword=shield=crown=0;items();lbl('Chamber of Doors');$('bt').style.display='none';
 P('Section 47 OAPA 1861','Quest for the Crown of ABH','Venture into the lava caverns of the Offences Against the Person Act 1861. Leap across pillars to forge the <b>Sword of Actus Reus</b> and the <b>Shield of Mens Rea</b>, then face the <b>Dragon of s.47</b> in a rapid-fire legal battle!<small>Phone: use ◀ ▶ and JUMP. Keyboard: A/D or arrows to move, W or Space to jump.</small>',[['Begin quest',start,'go']])}
-function start(){st='TALK';sword=shield=crown=0;items();lbl('Chamber of Doors');
-talk("Halt, brave apprentice! Deep within these caverns lurks the fearsome <b>Dragon of Section 47</b>. To defeat it, enter both the <b>Door of Actus Reus</b> and the <b>Door of Mens Rea</b>, leap across the molten lava pillars, and claim the sacred Sword and Shield!","Approach the doors",doors)}
+function start(){clearTimeout(tm);st='TALK';cs=0;gift=0;sword=shield=crown=0;items();lbl('Chamber of Doors');$('bt').style.display='none';
+P('','','<small>Your knight enters the chamber… a figure appears in a puff of smoke…</small>',[],0,1);
+tm=setTimeout(()=>talk("Halt, brave apprentice! Deep within these caverns lurks the fearsome <b>Dragon of Section 47</b>. To defeat it, enter both the <b>Door of Actus Reus</b> and the <b>Door of Mens Rea</b>, leap across the molten lava pillars, and claim the sacred Sword and Shield!","Approach the doors",doors),2600)}
 function doors(){st='DOORS';hot=-1;dA=null;lbl('Chamber of Doors');
 P('Choose your trial','Two ancient doors','Conquer both caverns to claim the relics you need to slay the Dragon of s.47. Tap a door, or pick below.',[
 sword?['✓ Sword claimed',()=>{},'done']:['Door of Actus Reus',()=>pick(0),'','Leap the lava pillars: common assault, causation (“occasioning”) and actual bodily harm.'],
@@ -125,39 +146,47 @@ shield?['✓ Shield claimed',()=>{},'done']:['Door of Mens Rea',()=>pick(1),'','
 function pick(i){if(st!=='DOORS'||(i?shield:sword))return;st='OPEN';dA={d:i,t:0};P('','','The ancient door creaks open…')}
 function enter(){cav=dA.d?'mr':'ar';st='CAV';got=0;act=-1;lbl(PIL[cav].name);$('pad').classList.add('on');respawn()}
 function respawn(){const p=PIL[cav].p[0];pl.x=p.x+12;pl.y=p.y-pl.h;pl.vx=pl.vy=0;pl.g=1;showP(0,1)}
-function showP(i,f){if(act===i&&!f)return;act=i;const p=PIL[cav].p[i];P(p.tag,p.title,hl(p.desc))}
+function showP(i,f){if(act===i&&!f)return;act=i;const p=PIL[cav].p[i];lbl(PIL[cav].name+' · '+(i+1)+'/'+PIL[cav].p.length);P(p.tag,p.title,hl(p.desc))}
 function complete(){if(got)return;got=1;$('pad').classList.remove('on');keys.l=keys.r=keys.j=0;
-const rel=cav==='ar'?'Sword of Actus Reus':'Shield of Mens Rea';cav==='ar'?sword=1:shield=1;items();st='TALK';lbl('Chamber of Doors');
-if(sword&&shield)talk("Magnificent! You now wield both the <b>Sword of Actus Reus</b> and the <b>Shield of Mens Rea</b>! The Dragon of Section 47 awaits in the Great Lair. Answer its legal trials swiftly — strike it down to earn the <b>Crown of ABH</b>!","Face the dragon of s.47!",battle);
-else talk("You claimed the <b>"+rel+"</b> from the ancient altar! Now enter the <b>"+(sword?"Door of Mens Rea":"Door of Actus Reus")+"</b> to gather your last piece of armour before facing the dragon.","Choose the next door",doors)}
+const k=cav==='ar'?'sword':'shield',rel=k==='sword'?'Sword of Actus Reus':'Shield of Mens Rea';st='TALK';cs=0;gift=k;lbl('Chamber of Doors');
+P('','','<small>The Archmage raises his staff and the relic rises from the altar…</small>',[],0,1);
+setTimeout(()=>{k==='sword'?sword=1:shield=1;items()},1500);
+tm=setTimeout(()=>{if(sword&&shield)talk("Magnificent! You now wield both the <b>Sword of Actus Reus</b> and the <b>Shield of Mens Rea</b>! The Dragon of Section 47 awaits in the Great Courtroom. Answer its legal trials swiftly — strike it down to earn the <b>Crown of ABH</b>!","Face the dragon of s.47!",battle);
+else talk("You claimed the <b>"+rel+"</b>! Now enter the <b>"+(sword?"Door of Mens Rea":"Door of Actus Reus")+"</b> to gather your last piece of armour before facing the dragon.","Choose the next door",doors)},2700)}
 
 // ---- Battle ----
-function battle(){st='BAT';lbl("Dragon’s Lair · Boss battle");qs=QS.slice();qi=0;pHP=5;dHP=14;$('bt').style.display='flex';hp();nextQ(1800)}
+function battle(){st='BAT';gift=0;lbl("The Courtroom · Boss battle");qs=QS.slice();qi=0;pHP=5;dHP=14;vP=5;vD=14;pAtk=fire=0;$('bt').style.display='flex';hp();nextQ(1800)}
 function hp(){$('hp').textContent='♥'.repeat(pHP)+'♡'.repeat(5-pHP);$('df').style.width=dHP/14*100+'%'}
-function nextQ(ms){clearTimeout(tm);P('Dragon’s Lair','','The dragon gathers its breath… <b>next question incoming!</b>');tm=setTimeout(ask,ms)}
+function nextQ(ms){clearTimeout(tm);P('The Courtroom','','The dragon-barrister adjusts its wig… <b>next question incoming!</b>');tm=setTimeout(ask,ms)}
 function ask(){if(st!=='BAT')return;const q=qs[qi];
 P((q[0]?'Mens Rea':'Actus Reus')+' · Question '+(15-dHP)+' of 14','',q[1],q[2].map((o,i)=>['<b style="color:#ffd27a">'+'ABCD'[i]+'</b> '+o,e=>ans(i,e.currentTarget)]),1)}
 function ans(i,btn){const q=qs[qi],bs=[...document.querySelectorAll('#bs .b')];bs.forEach(b=>b.onclick=null);
-if(i===q[3]){btn.classList.add('ok');dHP--;dShake=22;pAtk=24;hp();setTimeout(()=>{if(dHP<=0)win();else{qi++;nextQ(1800)}},850)}
-else{btn.classList.add('no');bs[q[3]].classList.add('ok');pHP--;fire=26;hp();setTimeout(()=>{if(pHP<=0)lose();else{qs.push(qs.splice(qi,1)[0]);nextQ(2000)}},1600)}}
-function win(){st='WIN';crown=1;items();$('bt').style.display='none';
-talk("By the scales of justice, you have slain the Dragon of Section 47! You proved mastery over common assault, causation, physical and psychiatric ABH (<b class='c'>Chan-Fook, T v DPP, Smith</b>) and constructive liability (<b class='c'>Roberts</b>). I bestow upon you the <b>Crown of ABH</b>!","Claim victory crown",()=>
-P('Victory!','You earned the Crown of ABH','You conquered the lava caverns of <b>Actus Reus</b> and <b>Mens Rea</b> and defeated the Dragon of Section 47 OAPA 1861!<small>Relics unlocked: ⚔️ Sword of Actus Reus · 🛡️ Shield of Mens Rea · 👑 Crown of ABH</small>',[['Play again',start,'go']]))}
+if(i===q[3]){btn.classList.add('ok');dHP--;pAtk=40;hp();tm=setTimeout(()=>{if(dHP<=0)win();else{qi++;nextQ(1200)}},1600)}
+else{btn.classList.add('no');bs[q[3]].classList.add('ok');pHP--;fire=50;hp();tm=setTimeout(()=>{if(pHP<=0)lose();else{qs.push(qs.splice(qi,1)[0]);nextQ(1500)}},2200)}}
+function win(){st='WIN';cs=0;crown=0;clearTimeout(tm);$('bt').style.display='none';P('The Courtroom','','<small>The dragon-barrister crumbles to ash… the Archmage steps through the smoke…</small>',[],0,1);
+tm=setTimeout(()=>{crown=1;items();talk("By the scales of justice, you have slain the Dragon of Section 47! You proved mastery over common assault, causation, physical and psychiatric ABH (<b class='c'>Chan-Fook, T v DPP, Smith</b>) and constructive liability (<b class='c'>Roberts</b>). I bestow upon you the <b>Crown of ABH</b>!","Read the royal decree",()=>
+P('Victory!','You earned the Crown of ABH','You conquered the lava caverns of <b>Actus Reus</b> and <b>Mens Rea</b> and defeated the Dragon of Section 47 OAPA 1861!<small>Relics unlocked: ⚔️ Sword of Actus Reus · 🛡️ Shield of Mens Rea · 👑 Crown of ABH</small>',[['Play again',start,'go']],0,1))},4200)}
 function lose(){st='OVER';clearTimeout(tm);$('bt').style.display='none';
 P('Defeated','The dragon wins this round','The dragon’s fiery breath overwhelmed your defences! You must answer every question correctly to defeat the beast. Review the pillars carefully, then try again!',[['Restart whole quest',start,'go']])}
 
 // ---- Update ----
-function upd(){t++;
+function burst(x,y,n,cols,up){for(let i=0;i<n;i++)conf.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-(up||.8))*3,l:40+Math.random()*30,c:cols[i%cols.length]})}
+function upd(){t++;cs++;
 if(Math.random()<.4)parts.push({x:Math.random()*W,y:164,vy:-.4-Math.random()*.8,l:30+Math.random()*30});
 parts.forEach(p=>{p.y+=p.vy;p.l--});parts=parts.filter(p=>p.l>0);
-if(dShake>0)dShake--;if(pAtk>0)pAtk--;if(fire>0)fire--;
+conf.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.l--});conf=conf.filter(p=>p.l>0);
+if(dShake>0)dShake--;
+if(pAtk>0){pAtk--;if(40-pAtk===18){vD=dHP;dShake=18;burst(168,112,16,['#fff','#ffe27a','#ff8a1f'])}}
+if(fire>0){fire--;if(50-fire===24){vP=pHP;burst(72,112,12,['#ff8a1f','#ffd24a','#b8321a'])}}
+if(st==='WIN'){if(cs===150)burst(61,72,40,['#f2b632','#ffe27a','#fff','#b8321a']);if(cs>150&&cs<300&&cs%3===0)burst(Math.random()*W,0,3,['#f2b632','#b8321a','#5ad1ff','#fff'],-.2)}
 if(st==='OPEN'){dA.t++;if(dA.t>60)enter()}
 if(st!=='CAV')return;
+const c=PIL[cav];
 if(keys.l){pl.vx=-1.6;pl.f=-1}else if(keys.r){pl.vx=1.6;pl.f=1}else pl.vx*=.7;
 if(keys.j&&pl.g){pl.vy=-4.2;pl.g=0}
 pl.vy+=.2;pl.x+=pl.vx;pl.y+=pl.vy;
-pl.x=Math.max(2,Math.min(W-12,pl.x));pl.g=0;
-PIL[cav].p.forEach((p,i)=>{if(pl.vy>=0&&pl.x+pl.w-2>p.x&&pl.x+2<p.x+p.w&&pl.y+pl.h>=p.y&&pl.y+pl.h-pl.vy<=p.y+6){
+pl.x=Math.max(2,Math.min(c.LW-12,pl.x));pl.g=0;
+c.p.forEach((p,i)=>{if(pl.vy>=0&&pl.x+pl.w-2>p.x&&pl.x+2<p.x+p.w&&pl.y+pl.h>=p.y&&pl.y+pl.h-pl.vy<=p.y+6){
 pl.y=p.y-pl.h;pl.vy=0;pl.g=1;showP(i);if(p.pod&&pl.x+pl.w>p.x+p.w/2-10&&pl.x<p.x+p.w/2+10)complete()}});
 if(pl.y+pl.h>162)respawn()}
 
@@ -181,25 +210,65 @@ if(p<.3){g.font="8px 'Press Start 2P',monospace";g.textAlign='center';g.textBase
 function arm(x,y,s,f){const fx=c=>f?x+(9-c)*s:x+c*s;
 if(sword){R(fx(10),y+s,s,6*s,'#e8e8e8');R(fx(10)-s,y+7*s,3*s,s,'#f2b632')}
 if(shield){R(fx(-1),y+6*s,s,4*s,'#f2b632');R(fx(-1),y+7*s,s,2*s,'#b8321a')}}
+function rel(k,cx,y){if(k==='sword'){R(cx-1,y,2,12,'#e8e8e8');R(cx-5,y+11,10,2,'#f2b632');R(cx-1,y+13,2,4,'#8a5a2b')}else{R(cx-5,y,10,12,'#f2b632');R(cx-3,y+2,6,6,'#b8321a');R(cx-1,y+8,2,3,'#2a4a8a')}}
+function poof(x,y,k){if(k<0||k>26)return;for(let i=0;i<10;i++){const a=i*.63,r=k*1.1+i%3*3;R(x+Math.cos(a)*r,y+Math.sin(a)*r*.7,Math.max(2,8-(k/4|0)),Math.max(2,8-(k/4|0)),k<10?'#f5f0e6':'#b9b4d0')}R(x-1,y-20-k,2,2,'#ffe27a')}
+function blade(x,y,a,len){const c=Math.cos(a),s=Math.sin(a);for(let i=0;i<len;i++)R(x+c*i,y+s*i,2,2,i<3?'#c9a24a':'#e8ecf0');for(let j=-3;j<=3;j++)R(x+c*3-s*j,y+s*3+c*j,2,2,'#f2b632')}
 const pD=i=>(i?shield:sword)?.8:dA&&dA.d===i?Math.min(1,dA.t/45):0;
 function sceneDoors(){cave(.15);torch(18,58);torch(158,52);torch(300,58);
 R(0,124,W,56,'#6b4a2a');R(0,124,W,2,'#8a6236');for(let i=0;i<14;i++)R(i*53%W,132+i*17%40,4+i%3*2,2,'#4a3018');
 door(46,30,70,94,pD(0),'ACTUS','REUS',hot===0);door(204,30,70,94,pD(1),'MENS','REA',hot===1);
-S(WZ,WP,268,134,3,0);R(300,120,2,58,'#8a5a2b');R(298,115,6,6,'#5ad1ff');
-S(KB,KP,145,138,3,0);arm(145,138,3,0)}
-function lava(){for(let x=0;x<W;x+=4){const o=Math.sin(x/9+t/12)*2|0;R(x,162+o,4,H,'#ff6a00');R(x,167+o,4,H,'#d63b00');R(x,160+o,4,3,'#ffd24a')}R(0,174,W,6,'#8a1a00');parts.forEach(p=>R(p.x,p.y,2,2,'#ffd24a'))}
-function sceneCav(){cave(.5);const gr=g.createLinearGradient(0,100,0,162);gr.addColorStop(0,'rgba(255,80,0,0)');gr.addColorStop(1,'rgba(255,80,0,.35)');g.fillStyle=gr;g.fillRect(0,100,W,62);
-PIL[cav].p.forEach((p,i)=>{R(p.x,p.y,p.w,H-p.y,'#5a3a1f');for(let y=p.y+10;y<H;y+=10)R(p.x,y,p.w,1,'#3d2411');R(p.x+p.w-3,p.y,3,H-p.y,'#3d2411');R(p.x-2,p.y,p.w+4,4,i===act?'#f2b632':'#c8964f');
-if(p.pod){const cx=p.x+p.w/2,b=Math.sin(t/12)*2|0;R(cx-10,p.y-9,20,9,'#c9a24a');R(cx-12,p.y-9,24,2,'#f2b632');
-if(cav==='ar'){R(cx-1,p.y-24+b,2,12,'#e8e8e8');R(cx-5,p.y-13+b,10,2,'#f2b632')}else{R(cx-5,p.y-23+b,10,12,'#f2b632');R(cx-3,p.y-20+b,6,6,'#b8321a')}}});
-lava();S(KN,KP,pl.x,pl.y,1,pl.f<0);arm(pl.x,pl.y,1,pl.f<0)}
-function sceneBat(){cave(.35);const gr=g.createLinearGradient(0,60,0,140);gr.addColorStop(0,'rgba(255,80,0,0)');gr.addColorStop(1,'rgba(255,80,0,.3)');g.fillStyle=gr;g.fillRect(0,60,W,80);
-R(0,140,W,40,'#5a3a1f');R(0,140,W,3,'#c8964f');for(let y=150;y<H;y+=10)R(0,y,W,1,'#3d2411');
-const ax=pAtk?Math.sin(pAtk/24*Math.PI)*34:0;S(KN,KP,40+ax,98,3,0);arm(40+ax,98,3,0);
-if(dHP>0){const sh=dShake?(Math.random()-.5)*6:0;S(DR,DP,196+sh,82,3,0);
-if(fire)for(let i=0;i<9;i++)R(190-i*12-t%3*2,104+Math.sin(i+t/3)*4,14,Math.max(3,9-i/2),i%2?'#ff8a1f':'#ffd24a');
-if(pAtk){R(176,88,3,32,'#fff');R(180,96,3,18,'#ffe27a')}}
-else{S(WZ,WP,230,98,3,0);R(262,86,2,58,'#8a5a2b');R(260,81,6,6,'#5ad1ff');S(CR,CP,50+ax,64+Math.sin(t/10)*3,4,0)}}
+const gf=st==='TALK'&&gift,ky=138+Math.max(0,70-cs)+(cs<70?Math.sin(cs/2.5)*2:0);
+if(cs>76){S(WZ,WP,268,134,3,0);R(300,120,2,58,'#8a5a2b');const o=gf&&cs>20&&cs<80?3:0;R(298-o,115-o,6+o*2,6+o*2,'#5ad1ff')}
+poof(283,150,cs-70);
+S(KB,KP,145,ky,3,0);arm(145,ky,3,0);
+if(gf){const u=(cs-20)/60;if(u>0&&u<1)rel(gift,283-123*u,120+10*u-Math.sin(u*Math.PI)*34);
+if(cs>=80&&cs<140)for(let i=0;i<10;i++)R(140+(i*17+cs*3)%36,135+(i*29+cs*2)%44,2,2,'#ffe27a');
+if(cs>=80&&cs<94)R(0,0,W,H,'rgba(255,255,255,'+(1-(cs-80)/14)+')')}}
+function lava(cx){for(let x=0;x<W;x+=4){const o=Math.sin((x+cx)/9+t/12)*2|0;R(x,162+o,4,H,'#ff6a00');R(x,167+o,4,H,'#d63b00');R(x,160+o,4,3,'#ffd24a')}R(0,174,W,6,'#8a1a00');parts.forEach(p=>R(p.x,p.y,2,2,'#ffd24a'))}
+function sceneCav(){const c=PIL[cav],cx=Math.max(0,Math.min(c.LW-W,pl.x+5-W/2))|0;cave(.5);const gr=g.createLinearGradient(0,100,0,162);gr.addColorStop(0,'rgba(255,80,0,0)');gr.addColorStop(1,'rgba(255,80,0,.35)');g.fillStyle=gr;g.fillRect(0,100,W,62);
+g.save();g.translate(-cx,0);
+c.p.forEach((p,i)=>{R(p.x,p.y,p.w,H-p.y,'#5a3a1f');for(let y=p.y+10;y<H;y+=10)R(p.x,y,p.w,1,'#3d2411');R(p.x+p.w-3,p.y,3,H-p.y,'#3d2411');R(p.x-2,p.y,p.w+4,4,i===act?'#f2b632':'#c8964f');
+if(p.pod){const m=p.x+p.w/2;R(m-10,p.y-9,20,9,'#c9a24a');R(m-12,p.y-9,24,2,'#f2b632');rel(cav==='ar'?'sword':'shield',m,p.y-27+(Math.sin(t/12)*2|0))}});
+S(KN,KP,pl.x,pl.y,1,pl.f<0);arm(pl.x,pl.y,1,pl.f<0);g.restore();lava(cx)}
+function mkCourt(){const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d'),F=(x,y,w,h,k)=>{q.fillStyle=k;q.fillRect(x,y,w,h)};
+F(0,0,W,H,'#2e1a0c');for(let x=0;x<W;x+=40){F(x+3,28,34,110,'#4a2d17');F(x+3,28,34,2,'#7a5230');F(x+8,36,24,40,'#3a2211');F(x+8,82,24,46,'#3a2211')}
+F(0,18,W,10,'#6b4423');F(0,20,W,2,'#c9a24a');
+[52,252].forEach(x=>{F(x-2,38,28,54,'#24140a');F(x,40,24,50,'#d9a850');F(x+11,40,2,50,'#24140a');F(x,62,24,2,'#24140a')});
+F(146,34,28,6,'#c9a24a');F(148,27,4,7,'#f2b632');F(158,24,4,10,'#f2b632');F(168,27,4,7,'#f2b632');F(148,40,24,24,'#8a1a10');F(150,42,20,20,'#2a4a8a');F(158,42,4,20,'#f2b632');F(150,50,20,4,'#f2b632');
+F(26,40,2,40,'#c9a24a');F(12,44,30,2,'#c9a24a');F(10,56,12,2,'#c9a24a');F(32,56,12,2,'#c9a24a');F(11,46,1,10,'#c9a24a');F(21,46,1,10,'#c9a24a');F(33,46,1,10,'#c9a24a');F(43,46,1,10,'#c9a24a');F(20,80,14,3,'#8a5a2b');
+for(let y=140;y<H;y+=10)for(let x=(y/10%2)*16-16;x<W;x+=32){F(x,y,16,10,'#5a3a1f');F(x+16,y,16,10,'#7a5230')}
+F(0,138,W,3,'#24140a');F(0,126,W,3,'#6b4423');for(let x=4;x<W;x+=14)F(x,129,4,9,'#4a2d17');return c}
+const court=mkCourt();
+function knightB(x,y){const k=40-pAtk,hurt=5-vP,s=3;let a=-1.05,dx=0;
+if(pAtk){if(k<10){const u=k/10;a=-1.05-u*1.55;dx=-u*8}else if(k<18){const u=(k-10)/8;a=-2.6+u*2.77;dx=-8+u*72}else if(k<26){a=.17;dx=64}else{const u=(k-26)/14;a=.17-u*1.22;dx=64*(1-u)}}
+const kk=50-fire;if(fire&&kk>=22&&kk<34)dx-=3;
+x+=dx;y+=hurt>=4?5:hurt>=3?2:0;
+S(KF,KP,x,y,s,0);S(SH,SP,x+15,y+27,s,0);
+if(hurt>0){R(x+19,y+24,6,1,'#2d3238');R(x+24,y+30,1,6,'#2d3238')}
+if(hurt>1){R(x+15,y+33,3,3,'#2d3238');R(x+21,y+27,3,1,'#b8321a');R(x+30,y+30,3,3,'#8d96a0')}
+if(hurt>2){R(x+18,y+27,2,6,'#b8321a');R(x+27,y+36,1,6,'#8a1a10');R(x+3,y+36,6,6,'#241008')}
+if(hurt>3){R(x+24,y+9,3,6,'#8a1a10');R(x+12,y+45,3,3,'#8a1a10');R(x+30,y+51,3,3,'#8a1a10')}
+if(fire&&kk>=22&&kk<34){g.globalAlpha=.5;S(KF,RD,x,y,s,0);g.globalAlpha=1}
+const hx=x+39,hy=y+33;blade(hx,hy,a,24);
+if(pAtk&&k>=12&&k<26)for(let b=Math.max(-2.4,a-1.7);b<=a;b+=.1){R(hx+Math.cos(b)*24,hy+Math.sin(b)*24,2,2,'#fff');R(hx+Math.cos(b)*17,hy+Math.sin(b)*17,2,2,'#ffe27a')}}
+function dragon(dx,dy){const r=vD/14,gone=st==='WIN',dis=gone?cs/70:0,rear=fire?-Math.sin(Math.min(1,(50-fire)/14)*Math.PI)*5:0,x=dx+(dShake?(Math.random()-.5)*5:0),y=dy+rear+(r<.3?3:0);
+S(DR,DP,x,y,3,0,dis);const wo=r>.6?[0,0]:r>.3?[7,4]:[-14,52];S(WG,DP,x+wo[0],y-3+wo[1],3,0,dis);
+if(gone)return;
+if(r<.85)[[13,10],[15,11],[17,12]].forEach(([a,b])=>R(x+a*3,y+b*3,6,2,'#c9382a'));
+if(r<.6){R(x+57,y+39,8,6,'#ff6a1a');R(x+27,y+21,3,3,'#ff6a1a');R(x+60,y+27,2,9,'#ff8a1f')}
+if(r<.3)for(let i=0;i<3;i++)R(x+72+Math.sin(t/7+i)*4,y+30-((t*.6+i*14)%40),4,4,'rgba(120,120,130,.6)');
+if(pAtk>=14&&pAtk<=22){g.globalAlpha=.65;S(DR,WH,x,y,3,0);g.globalAlpha=1}}
+function sceneBat(){g.drawImage(court,0,0);torch(8,70);torch(304,70);R(0,0,W,H,'rgba(20,6,0,.22)');
+const win=st==='WIN';
+if(!win||cs<72)dragon(160,84);
+knightB(40,82);
+if(fire){const kk=50-fire,len=Math.max(0,Math.min(100,(kk-12)*8))*(fire<10?fire/10:1);for(let i=0;i<len/9;i++)R(158-i*9,110+Math.sin(i+t/3)*4,12,Math.max(3,10-i/2),i%2?'#ff8a1f':'#ffd24a')}
+g.font="8px 'Press Start 2P',monospace";g.textAlign='center';g.textBaseline='top';
+if(pAtk>=6&&pAtk<=22){g.fillStyle='#ffe27a';g.fillText('HIT!',170,92-(22-pAtk))}
+if(fire>=10&&fire<=28){g.fillStyle='#ff5a3c';g.fillText('OUCH!',70,66-(28-fire)/2)}
+if(win){if(cs>66){S(WZ,WP,205,104,3,0);R(237,92,2,56,'#8a5a2b');R(235,87,6,6,'#5ad1ff')}poof(220,140,cs-60);
+if(cs>=100){const y=cs<150?-20+(cs-100)*1.88:74;S(CR,CP,48,y,3,0)}}
+conf.forEach(p=>R(p.x,p.y,2,2,p.c))}
 function draw(){st==='CAV'?sceneCav():['BAT','WIN','OVER'].includes(st)?sceneBat():sceneDoors();
 const v=g.createRadialGradient(160,90,60,160,90,200);v.addColorStop(0,'rgba(10,4,0,0)');v.addColorStop(1,'rgba(10,4,0,.7)');g.fillStyle=v;g.fillRect(0,0,W,H)}
 
