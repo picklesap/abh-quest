@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Quest for the Crown of ABH</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b0f06;--wood:#6b4423;--parch:#e8cf9b;--gold:#f2b632;--rust:#8a2a10;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--parch:#dcc08a}}
+:root[data-theme="dark"]{--parch:#dcc08a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;font:22px/1.2 VT323,'Courier New',monospace}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:#24140a;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{flex:none;padding:6px 10px;border-bottom:4px solid var(--wood);color:#f5e2b3}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#lbl{font:9px/1.5 'Press Start 2P',monospace}
+#items i{font-style:normal;font-size:22px;margin-left:8px;opacity:.28;filter:grayscale(1)}
+#items i.on{opacity:1;filter:none;text-shadow:0 0 8px #f2b632}
+#bt{display:none;align-items:center;gap:10px;margin-top:4px;font-size:22px}
+#hp{color:#ff5a3c;letter-spacing:2px;white-space:nowrap}
+#db{flex:1;height:14px;background:#3a1a10;border:2px solid #0b0502}
+#df{height:100%;width:100%;background:#d63b00;transition:width .3s}
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#view{flex:none;width:100%;aspect-ratio:16/9;background:#120a04}
+canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;touch-action:none}
+#panel{flex:1;min-height:0;overflow:auto;background:var(--parch);border:4px solid #24140a;box-shadow:inset 0 0 0 3px #b88a4a;padding:14px 16px;color:#2a170a}
+#tag{font:9px/1.6 'Press Start 2P',monospace;color:var(--rust);margin-bottom:8px}
+#ti{font:13px/1.6 'Press Start 2P',monospace;margin:0 0 10px;color:#24140a}
+#ti:empty{display:none}
+#bd{margin:0 0 10px;font-size:24px;line-height:1.2}
+#bd.q{font-size:27px}
+#bd b{color:#7a1d0a}#bd b.c{color:#1d4a7a;font-weight:400}
+#bd small{display:block;margin-top:8px;font-size:19px;color:#5a3a1f}
+.b{display:block;width:100%;margin:8px 0;padding:10px 12px;font:inherit;font-size:24px;text-align:left;color:#f5e2b3;background:var(--wood);border:3px solid #24140a;border-radius:0;box-shadow:0 4px 0 #24140a;min-height:48px;cursor:pointer}
+.b small{display:block;font-size:19px;color:#e0c88f}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 #24140a}
+.b.go{background:#b8321a;text-align:center}.b.ok{background:#2f6b2a}.b.no{background:#8a1a10}.b.done{background:#3d3524;color:#9a8a66}
+#pad{display:none;justify-content:space-between;gap:10px;padding:8px 12px;background:#24140a;touch-action:none}
+#pad.on{display:flex}
+#pad div{display:flex;gap:10px}
+#pad button{font:14px 'Press Start 2P',monospace;height:64px;min-width:72px;padding:0 14px;color:#f5e2b3;background:var(--wood);border:3px solid #0b0502;box-shadow:0 4px 0 #0b0502;touch-action:none}
+#pad button:active{transform:translateY(3px);background:#8a5a2b}
+@media(orientation:landscape){
+#main{flex-direction:row}
+#view{flex:1;width:auto;min-width:0;aspect-ratio:auto}
+#panel{flex:0 0 38%}
+#pad.on{position:fixed;left:env(safe-area-inset-left);right:calc(38% + env(safe-area-inset-right));bottom:env(safe-area-inset-bottom);background:none;pointer-events:none;padding:8px}
+#pad button{pointer-events:auto;opacity:.85;height:54px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="hud"><div id="top"><span id="lbl"></span><span id="items"><i id="sw" title="Sword of Actus Reus">⚔️</i><i id="sh" title="Shield of Mens Rea">🛡️</i><i id="cr" title="Crown of ABH">👑</i></span></div>
+<div id="bt"><span id="hp"></span><div id="db"><div id="df"></div></div><span>DRAGON</span></div></header>
+<main id="main"><div id="view"><canvas id="cv" width="320" height="180"></canvas></div>
+<section id="panel"><div id="tag"></div><h1 id="ti"></h1><p id="bd"></p><div id="bs"></div></section></main>
+<div id="pad"><div><button id="pl">◀</button><button id="pr">▶</button></div><button id="pj">JUMP</button></div>
+</div>
+<script>
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),W=320,H=180;
+g.imageSmoothingEnabled=false;
+const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0)};
+function S(rows,pal,x,y,s,f){const n=rows[0].length;rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)R(x+(f?n-1-i:i)*s,y+j*s,s,s,c)}})}
+const KP={o:'#c0392b',H:'#b9bfc6',V:'#1b0f06',c:'#7a2a1a',d:'#5a1d10',B:'#8d96a0',L:'#5a6068',b:'#2a1a0e'};
+const KN=["...oooo...","..HHHHHH..","..HHHHVV..","..HHHHHH..","...HHHH...",".cBBBBBB..","ccBBBBBB..","ccBBBBBB..",".cBBBBBB..","..BBBBBB..","..LL..LL..","..LL..LL..","..LL..LL..",".bbb..bbb."];
+const KB=["...oooo...","..HHHHHH..","..HHHHHH..","..HHHHHH..","...HHHH...",".cccccccc.","cccccccccc","ccccddcccc","cccdddcccc","cccccccccc","ccccccccc.","..LL..LL..","..LL..LL..",".bbb..bbb."];
+const WP={p:'#5b3a8c',f:'#f0c9a0',k:'#1b0f06',w:'#f5f0e6',r:'#4a2f78'};
+const WZ=["....pp....","...pppp...","..pppppp..","pppppppppp","...ffff...","..fkffkf..","..wwwwww..","..wwwwww..","..rrwwrr..",".rrrrrrrr.",".rrrrrrrr.",".rrrrrrrr.","rrrrrrrrrr","rrrrrrrrrr"];
+const DP={m:'#f5efe0',h:'#a8321c',W:'#6e1f12',E:'#ffd83a',T:'#f5efe0',t:'#f5efe0',G:'#e0a840',c:'#f5efe0'};
+const DR=["..m.......................","..mm.........WW...........",".hhhhh......WWWW..........","hhEhhhh....WWWWWW.........","hhhhhhhhh.WWWWWWWW........","hTTTThhhhhhWWWWWWWW.......",".tTTThhhhhhhhhhhhhh.......","..hhhhhhhhhhhhhhhhhhh.....","...hhhhhGGGGGhhhhhhhhh....","...hhhhhGGGGGhhhhhhhhhh...","....hhhhGGGGGhhhhhhhhhhh..","....hhhhhGGGhhhhhhhhhhhhh.",".....hhhhhhhhhhhhhhhhhhhhh",".....cc.cc.hhhhhhhhh..hhhh","....ccc.ccc..hhhhh.....hh.","....c...c..............h.."];
+const CR=["g...g...g","gg.ggg.gg","ggggggggg","gbgbgbgbg","ggggggggg"],CP={g:'#f2b632',b:'#b8321a'};
+
+// ---- Content ----
+const PIL={
+ar:{name:"Cavern of Actus Reus",icon:'sword',p:[
+{x:6,y:140,w:40,tag:"Start ledge",title:"Section 47 OAPA 1861 overview",desc:"ABH is an assault or battery that occasions actual bodily harm. It is a triable either-way offence carrying a maximum sentence of 5 years."},
+{x:68,y:128,w:42,tag:"Pillar 1 · Base offence",title:"Common assault (assault & battery)",desc:"You either make someone expect immediate unlawful violence (assault: R v Venna; Smith v Woking Police — even through a window) or apply unlawful force, even the lightest touch (battery: Collins v Wilcock)."},
+{x:132,y:116,w:42,tag:"Pillar 2 · Causation",title:"‘Occasioning’ = factual & legal causation",desc:"‘Occasions’ means causes. ‘But for’ D’s act, V wouldn’t be hurt (R v White), and D must be an operating and substantial cause. The thin skull rule applies (R v Blaue), and foreseeable victim reactions don’t break the chain (R v Roberts)."},
+{x:196,y:128,w:42,tag:"Pillar 3 · Physical ABH",title:"Actual bodily harm (physical threshold)",desc:"Any hurt or injury interfering with health or comfort (R v Miller) that is more than temporary or trivial (R v Donovan). Includes bruising, cutting hair (DPP v Smith), or brief loss of consciousness (T v DPP)."},
+{x:258,y:106,w:58,pod:1,tag:"Golden altar · Psychiatric ABH",title:"Psychiatric injury & the Sword relic!",desc:"Recognised medical conditions like depression or PTSD count as ABH (R v Chan-Fook), but mere fear or distress does not (R v Dhaliwal). Step onto the golden altar to claim the Sword of Actus Reus!"}]},
+mr:{name:"Cavern of Mens Rea",icon:'shield',p:[
+{x:6,y:140,w:48,tag:"Start ledge",title:"Constructive liability under s.47",desc:"There is NO separate mens rea for ABH. Instead, s.47 uses the exact same mens rea as the base assault or battery that occasioned the harm."},
+{x:80,y:126,w:50,tag:"Pillar 1 · Intention or recklessness",title:"Mens rea of the base offence",desc:"D only needs to intend — or be subjectively reckless about — making V expect unlawful violence or applying unlawful force (R v Venna; Cunningham)."},
+{x:156,y:112,w:52,tag:"Pillar 2 · No foresight of injury",title:"No need to foresee the ABH",desc:"D does NOT need to intend or foresee any actual bodily harm. If their intentional or reckless assault/battery causes ABH, they are liable (R v Savage; Parmenter)."},
+{x:236,y:122,w:78,pod:1,tag:"Golden altar · Key authority",title:"R v Roberts (1971) & the Shield relic!",desc:"D tried to grab a woman’s coat in a moving car; she jumped out and was badly hurt. D was guilty of s.47 ABH because he had mens rea for the assault/battery and her reaction was reasonably foreseeable. Claim the Shield!"}]}};
+const QS=[
+[0,"What is the maximum prison sentence for an offence under s.47 OAPA 1861?",["6 months","2 years","5 years","Life imprisonment"],2],
+[0,"Which two offences can form the base ‘common assault’ for s.47 ABH?",["Robbery or theft","Technical assault or battery","GBH or wounding","Affray or harassment"],1],
+[0,"In Smith v Chief Supt of Woking Police, why was looking through a closed window an assault?",["He broke the glass","The victim apprehended immediate unlawful violence","He touched her clothes","Silence is always battery"],1],
+[0,"What does the word ‘occasioning’ mean in s.47 OAPA 1861?",["Intending","Planning","Causing (factual and legal causation)","Threatening"],2],
+[0,"How did R v Miller and R v Donovan define ‘actual bodily harm’?",["Permanent disability only","Any hurt interfering with health or comfort, more than transient or trifling","Broken bones or deep wounds","Any feeling of mild annoyance"],1],
+[0,"In T v DPP (2003), what injury was held to amount to actual bodily harm?",["A momentary loss of consciousness","A paper cut","Feeling embarrassed","A torn jacket"],0],
+[0,"What key rule on psychiatric injury was established in R v Chan-Fook (1994)?",["Psychiatric harm can never be ABH","Simple fear and panic attacks count as ABH","Recognised clinical psychiatric conditions count as ABH, but mere emotions do not","Only physical scars count"],2],
+[0,"Under Collins v Wilcock, what level of physical contact is required for a battery?",["Enough to leave a bruise","Any unlawful touch, even the slightest contact","A closed-fist punch","Force causing pain"],1],
+[0,"In DPP v Smith (2006), what act was ruled to constitute ABH?",["Shouting across the street","Cutting off a substantial amount of a victim’s hair","Spitting near someone’s shoes","Stealing a phone"],1],
+[0,"Under R v Roberts, when will a victim’s escape reaction break the chain of causation?",["Whenever the victim moves","Only if the reaction is so daft or unforeseeable that no reasonable person could foresee it","Whenever the defendant didn’t touch them","Always, because it is voluntary"],1],
+[1,"What is the mens rea required for s.47 ABH?",["Intention to cause serious injury","Recklessness as to causing ABH","Intention or subjective recklessness as to the base assault or battery only","Negligence as to causing harm"],2],
+[1,"Why is s.47 ABH described as an offence of ‘constructive liability’?",["The defendant must build a weapon","D need not intend or foresee the ABH — the mens rea of the base assault/battery suffices","The jury constructs the sentence","Only intentional injuries count"],1],
+[1,"In R v Roberts (1971), why was the defendant guilty of s.47 ABH after the victim jumped from his car?",["He pushed her out of the door","He intended to break her bones","He had mens rea for the assault/battery (grabbing her coat) and her jumping out was reasonably foreseeable","Driving fast is automatically ABH"],2],
+[1,"Which case confirmed that D does not need to foresee ANY bodily harm to be convicted under s.47?",["R v Savage; Parmenter","R v White","Tuberville v Savage","R v Lamb"],0]];
+
+// ---- State ----
+let st='TITLE',cav='ar',sword=0,shield=0,crown=0,hot=-1,dA=null,t=0,act=-1,got=0,parts=[];
+let qs=[],qi=0,pHP=5,dHP=14,tm=null,dShake=0,pAtk=0,fire=0;
+const keys={l:0,r:0,j:0},pl={x:0,y:0,w:10,h:14,vx:0,vy:0,g:0,f:1};
+
+// ---- Panel ----
+const hl=s=>s.replace(/\(([^)]+)\)/g,'<b class="c">($1)</b>');
+function P(tag,title,body,btns,q){$('tag').textContent=tag;$('ti').textContent=title;const b=$('bd');b.innerHTML=body;b.className=q?'q':'';
+const bs=$('bs');bs.innerHTML='';(btns||[]).forEach(([l,fn,c,sub])=>{const e=document.createElement('button');e.className='b '+(c||'');e.innerHTML=l+(sub?'<small>'+sub+'</small>':'');e.onclick=fn;bs.appendChild(e)});$('panel').scrollTop=0}
+const lbl=s=>$('lbl').textContent=s;
+function items(){[sword,shield,crown].forEach((v,i)=>$(['sw','sh','cr'][i]).classList.toggle('on',!!v))}
+function talk(body,btn,cb){P('Archmage Eldrin · Keeper of the OAPA 1861','',body,[[btn,cb,'go']])}
+
+function title(){st='TITLE';sword=shield=crown=0;items();lbl('Chamber of Doors');$('bt').style.display='none';
+P('Section 47 OAPA 1861','Quest for the Crown of ABH','Venture into the lava caverns of the Offences Against the Person Act 1861. Leap across pillars to forge the <b>Sword of Actus Reus</b> and the <b>Shield of Mens Rea</b>, then face the <b>Dragon of s.47</b> in a rapid-fire legal battle!<small>Phone: use ◀ ▶ and JUMP. Keyboard: A/D or arrows to move, W or Space to jump.</small>',[['Begin quest',start,'go']])}
+function start(){st='TALK';sword=shield=crown=0;items();lbl('Chamber of Doors');
+talk("Halt, brave apprentice! Deep within these caverns lurks the fearsome <b>Dragon of Section 47</b>. To defeat it, enter both the <b>Door of Actus Reus</b> and the <b>Door of Mens Rea</b>, leap across the molten lava pillars, and claim the sacred Sword and Shield!","Approach the doors",doors)}
+function doors(){st='DOORS';hot=-1;dA=null;lbl('Chamber of Doors');
+P('Choose your trial','Two ancient doors','Conquer both caverns to claim the relics you need to slay the Dragon of s.47. Tap a door, or pick below.',[
+sword?['✓ Sword claimed',()=>{},'done']:['Door of Actus Reus',()=>pick(0),'','Leap the lava pillars: common assault, causation (“occasioning”) and actual bodily harm.'],
+shield?['✓ Shield claimed',()=>{},'done']:['Door of Mens Rea',()=>pick(1),'','Cross the molten abyss: constructive liability, intention, recklessness and R v Roberts.']])}
+function pick(i){if(st!=='DOORS'||(i?shield:sword))return;st='OPEN';dA={d:i,t:0};P('','','The ancient door creaks open…')}
+function enter(){cav=dA.d?'mr':'ar';st='CAV';got=0;act=-1;lbl(PIL[cav].name);$('pad').classList.add('on');respawn()}
+function respawn(){const p=PIL[cav].p[0];pl.x=p.x+12;pl.y=p.y-pl.h;pl.vx=pl.vy=0;pl.g=1;showP(0,1)}
+function showP(i,f){if(act===i&&!f)return;act=i;const p=PIL[cav].p[i];P(p.tag,p.title,hl(p.desc))}
+function complete(){if(got)return;got=1;$('pad').classList.remove('on');keys.l=keys.r=keys.j=0;
+const rel=cav==='ar'?'Sword of Actus Reus':'Shield of Mens Rea';cav==='ar'?sword=1:shield=1;items();st='TALK';lbl('Chamber of Doors');
+if(sword&&shield)talk("Magnificent! You now wield both the <b>Sword of Actus Reus</b> and the <b>Shield of Mens Rea</b>! The Dragon of Section 47 awaits in the Great Lair. Answer its legal trials swiftly — strike it down to earn the <b>Crown of ABH</b>!","Face the dragon of s.47!",battle);
+else talk("You claimed the <b>"+rel+"</b> from the ancient altar! Now enter the <b>"+(sword?"Door of Mens Rea":"Door of Actus Reus")+"</b> to gather your last piece of armour before facing the dragon.","Choose the next door",doors)}
+
+// ---- Battle ----
+function battle(){st='BAT';lbl("Dragon’s Lair · Boss battle");qs=QS.slice();qi=0;pHP=5;dHP=14;$('bt').style.display='flex';hp();nextQ(1800)}
+function hp(){$('hp').textContent='♥'.repeat(pHP)+'♡'.repeat(5-pHP);$('df').style.width=dHP/14*100+'%'}
+function nextQ(ms){clearTimeout(tm);P('Dragon’s Lair','','The dragon gathers its breath… <b>next question incoming!</b>');tm=setTimeout(ask,ms)}
+function ask(){if(st!=='BAT')return;const q=qs[qi];
+P((q[0]?'Mens Rea':'Actus Reus')+' · Question '+(15-dHP)+' of 14','',q[1],q[2].map((o,i)=>['<b style="color:#ffd27a">'+'ABCD'[i]+'</b> '+o,e=>ans(i,e.currentTarget)]),1)}
+function ans(i,btn){const q=qs[qi],bs=[...document.querySelectorAll('#bs .b')];bs.forEach(b=>b.onclick=null);
+if(i===q[3]){btn.classList.add('ok');dHP--;dShake=22;pAtk=24;hp();setTimeout(()=>{if(dHP<=0)win();else{qi++;nextQ(1800)}},850)}
+else{btn.classList.add('no');bs[q[3]].classList.add('ok');pHP--;fire=26;hp();setTimeout(()=>{if(pHP<=0)lose();else{qs.push(qs.splice(qi,1)[0]);nextQ(2000)}},1600)}}
+function win(){st='WIN';crown=1;items();$('bt').style.display='none';
+talk("By the scales of justice, you have slain the Dragon of Section 47! You proved mastery over common assault, causation, physical and psychiatric ABH (<b class='c'>Chan-Fook, T v DPP, Smith</b>) and constructive liability (<b class='c'>Roberts</b>). I bestow upon you the <b>Crown of ABH</b>!","Claim victory crown",()=>
+P('Victory!','You earned the Crown of ABH','You conquered the lava caverns of <b>Actus Reus</b> and <b>Mens Rea</b> and defeated the Dragon of Section 47 OAPA 1861!<small>Relics unlocked: ⚔️ Sword of Actus Reus · 🛡️ Shield of Mens Rea · 👑 Crown of ABH</small>',[['Play again',start,'go']]))}
+function lose(){st='OVER';clearTimeout(tm);$('bt').style.display='none';
+P('Defeated','The dragon wins this round','The dragon’s fiery breath overwhelmed your defences! You must answer every question correctly to defeat the beast. Review the pillars carefully, then try again!',[['Restart whole quest',start,'go']])}
+
+// ---- Update ----
+function upd(){t++;
+if(Math.random()<.4)parts.push({x:Math.random()*W,y:164,vy:-.4-Math.random()*.8,l:30+Math.random()*30});
+parts.forEach(p=>{p.y+=p.vy;p.l--});parts=parts.filter(p=>p.l>0);
+if(dShake>0)dShake--;if(pAtk>0)pAtk--;if(fire>0)fire--;
+if(st==='OPEN'){dA.t++;if(dA.t>60)enter()}
+if(st!=='CAV')return;
+if(keys.l){pl.vx=-1.6;pl.f=-1}else if(keys.r){pl.vx=1.6;pl.f=1}else pl.vx*=.7;
+if(keys.j&&pl.g){pl.vy=-4.2;pl.g=0}
+pl.vy+=.2;pl.x+=pl.vx;pl.y+=pl.vy;
+pl.x=Math.max(2,Math.min(W-12,pl.x));pl.g=0;
+PIL[cav].p.forEach((p,i)=>{if(pl.vy>=0&&pl.x+pl.w-2>p.x&&pl.x+2<p.x+p.w&&pl.y+pl.h>=p.y&&pl.y+pl.h-pl.vy<=p.y+6){
+pl.y=p.y-pl.h;pl.vy=0;pl.g=1;showP(i);if(p.pod&&pl.x+pl.w>p.x+p.w/2-10&&pl.x<p.x+p.w/2+10)complete()}});
+if(pl.y+pl.h>162)respawn()}
+
+// ---- Drawing ----
+function mkWall(){const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+q.fillStyle='#4a2c15';q.fillRect(0,0,W,H);
+for(let y=0;y<H;y+=10)for(let x=-(y/10%2)*8;x<W;x+=16){const v=r();q.fillStyle=v<.3?'#3d2411':v<.7?'#553319':'#684020';q.fillRect(x+1,y+1,15,9);q.fillStyle='#7a5230';q.fillRect(x+1,y+1,15,1)}
+return c}
+const wall=mkWall();
+function cave(d){g.drawImage(wall,0,0);R(0,0,W,H,'rgba(15,6,0,'+d+')');
+for(let i=0;i<16;i++){const h=8+(i*37%26);for(let k=0;k<h;k+=3){const w=Math.max(2,20-(k*20/h|0));R(i*20+(20-w)/2,k,w,3,'#2a170a')}}}
+function torch(x,y){const a=Math.sin(t/5+x)*1.5|0;R(x,y+8,3,12,'#2a1a0e');R(x-1,y+6,5,3,'#6b4423');R(x-1,y+1+a,5,6,'#d63b00');R(x,y-2+a,3,7,'#ff8a1f');R(x+1,y-4+a,1,5,'#ffe27a');
+const gr=g.createRadialGradient(x+1,y+2,2,x+1,y+2,46);gr.addColorStop(0,'rgba(255,150,40,.3)');gr.addColorStop(1,'rgba(255,150,40,0)');g.fillStyle=gr;g.fillRect(x-48,y-46,98,98)}
+function door(x,y,w,h,p,a,b,on){R(x-5,y-5,w+10,h+5,on?'#f2b632':'#24140a');R(x-3,y-3,w+6,h+3,'#24140a');R(x,y,w,h,'#0b0502');
+if(p>0){const gl=g.createLinearGradient(0,y,0,y+h);gl.addColorStop(0,'#ffe9a0');gl.addColorStop(1,'#ff9d2e');g.fillStyle=gl;g.globalAlpha=p;g.fillRect(x,y,w,h);g.globalAlpha=1}
+const dw=Math.round(w*(1-p*.85));if(dw<3)return;
+R(x,y,dw,h,'#8a5a2b');for(let i=8;i<dw;i+=9)R(x+i,y,1,h,'#5a3818');for(let i=3;i<dw;i+=9)R(x+i,y,1,h,'#a06c36');
+R(x,y+12,dw,5,'#2a2a2e');R(x,y+h-20,dw,5,'#2a2a2e');for(let i=4;i<dw;i+=14){R(x+i,y+13,2,2,'#c9a24a');R(x+i,y+h-19,2,2,'#c9a24a')}
+R(x+dw-10,y+h/2,6,6,'#c9a24a');R(x+dw-8,y+h/2+2,2,2,'#2a1408');
+if(p<.3){g.font="8px 'Press Start 2P',monospace";g.textAlign='center';g.textBaseline='top';[[a,y+36],[b,y+50]].forEach(([s,yy])=>{g.fillStyle='#c9965a';g.fillText(s,x+dw/2,yy+1);g.fillStyle='#2a1408';g.fillText(s,x+dw/2,yy)})}}
+function arm(x,y,s,f){const fx=c=>f?x+(9-c)*s:x+c*s;
+if(sword){R(fx(10),y+s,s,6*s,'#e8e8e8');R(fx(10)-s,y+7*s,3*s,s,'#f2b632')}
+if(shield){R(fx(-1),y+6*s,s,4*s,'#f2b632');R(fx(-1),y+7*s,s,2*s,'#b8321a')}}
+const pD=i=>(i?shield:sword)?.8:dA&&dA.d===i?Math.min(1,dA.t/45):0;
+function sceneDoors(){cave(.15);torch(18,58);torch(158,52);torch(300,58);
+R(0,124,W,56,'#6b4a2a');R(0,124,W,2,'#8a6236');for(let i=0;i<14;i++)R(i*53%W,132+i*17%40,4+i%3*2,2,'#4a3018');
+door(46,30,70,94,pD(0),'ACTUS','REUS',hot===0);door(204,30,70,94,pD(1),'MENS','REA',hot===1);
+S(WZ,WP,268,134,3,0);R(300,120,2,58,'#8a5a2b');R(298,115,6,6,'#5ad1ff');
+S(KB,KP,145,138,3,0);arm(145,138,3,0)}
+function lava(){for(let x=0;x<W;x+=4){const o=Math.sin(x/9+t/12)*2|0;R(x,162+o,4,H,'#ff6a00');R(x,167+o,4,H,'#d63b00');R(x,160+o,4,3,'#ffd24a')}R(0,174,W,6,'#8a1a00');parts.forEach(p=>R(p.x,p.y,2,2,'#ffd24a'))}
+function sceneCav(){cave(.5);const gr=g.createLinearGradient(0,100,0,162);gr.addColorStop(0,'rgba(255,80,0,0)');gr.addColorStop(1,'rgba(255,80,0,.35)');g.fillStyle=gr;g.fillRect(0,100,W,62);
+PIL[cav].p.forEach((p,i)=>{R(p.x,p.y,p.w,H-p.y,'#5a3a1f');for(let y=p.y+10;y<H;y+=10)R(p.x,y,p.w,1,'#3d2411');R(p.x+p.w-3,p.y,3,H-p.y,'#3d2411');R(p.x-2,p.y,p.w+4,4,i===act?'#f2b632':'#c8964f');
+if(p.pod){const cx=p.x+p.w/2,b=Math.sin(t/12)*2|0;R(cx-10,p.y-9,20,9,'#c9a24a');R(cx-12,p.y-9,24,2,'#f2b632');
+if(cav==='ar'){R(cx-1,p.y-24+b,2,12,'#e8e8e8');R(cx-5,p.y-13+b,10,2,'#f2b632')}else{R(cx-5,p.y-23+b,10,12,'#f2b632');R(cx-3,p.y-20+b,6,6,'#b8321a')}}});
+lava();S(KN,KP,pl.x,pl.y,1,pl.f<0);arm(pl.x,pl.y,1,pl.f<0)}
+function sceneBat(){cave(.35);const gr=g.createLinearGradient(0,60,0,140);gr.addColorStop(0,'rgba(255,80,0,0)');gr.addColorStop(1,'rgba(255,80,0,.3)');g.fillStyle=gr;g.fillRect(0,60,W,80);
+R(0,140,W,40,'#5a3a1f');R(0,140,W,3,'#c8964f');for(let y=150;y<H;y+=10)R(0,y,W,1,'#3d2411');
+const ax=pAtk?Math.sin(pAtk/24*Math.PI)*34:0;S(KN,KP,40+ax,98,3,0);arm(40+ax,98,3,0);
+if(dHP>0){const sh=dShake?(Math.random()-.5)*6:0;S(DR,DP,196+sh,82,3,0);
+if(fire)for(let i=0;i<9;i++)R(190-i*12-t%3*2,104+Math.sin(i+t/3)*4,14,Math.max(3,9-i/2),i%2?'#ff8a1f':'#ffd24a');
+if(pAtk){R(176,88,3,32,'#fff');R(180,96,3,18,'#ffe27a')}}
+else{S(WZ,WP,230,98,3,0);R(262,86,2,58,'#8a5a2b');R(260,81,6,6,'#5ad1ff');S(CR,CP,50+ax,64+Math.sin(t/10)*3,4,0)}}
+function draw(){st==='CAV'?sceneCav():['BAT','WIN','OVER'].includes(st)?sceneBat():sceneDoors();
+const v=g.createRadialGradient(160,90,60,160,90,200);v.addColorStop(0,'rgba(10,4,0,0)');v.addColorStop(1,'rgba(10,4,0,.7)');g.fillStyle=v;g.fillRect(0,0,W,H)}
+
+// ---- Input ----
+function pt(e){const r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return[(e.clientX-r.left-(r.width-W*s)/2)/s,(e.clientY-r.top-(r.height-H*s)/2)/s]}
+function hit(e){const[x,y]=pt(e);return y>20&&y<130?(x>40&&x<122?0:x>198&&x<280?1:-1):-1}
+cv.addEventListener('pointermove',e=>{if(st==='DOORS')hot=hit(e)});
+cv.addEventListener('pointerleave',()=>{if(st==='DOORS')hot=-1});
+cv.addEventListener('pointerdown',e=>{if(st==='DOORS'){hot=hit(e);if(hot>=0)pick(hot)}});
+[['pl','l'],['pr','r'],['pj','j']].forEach(([id,k])=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});
+['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>keys[k]=0))});
+const km={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j'};
+addEventListener('keydown',e=>{const k=km[e.code];if(k&&st==='CAV'){keys[k]=1;e.preventDefault()}
+if(st==='DOORS'){if(e.code==='ArrowLeft')hot=0;if(e.code==='ArrowRight')hot=1;if((e.code==='Enter'||e.code==='Space')&&hot>=0){e.preventDefault();pick(hot)}}});
+addEventListener('keyup',e=>{const k=km[e.code];if(k)keys[k]=0});
+addEventListener('contextmenu',e=>e.preventDefault());
+
+let last=0,acc=0;
+function loop(ts){acc+=Math.min(50,ts-last);last=ts;while(acc>=16.67){upd();acc-=16.67}draw();requestAnimationFrame(loop)}
+title();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
